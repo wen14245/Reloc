@@ -58,43 +58,29 @@
 
 ## 从源码构建
 
-### 环境要求
+### 使用 GitHub Actions 构建（无需本地 Mac）
 
-- macOS 与 Xcode
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）
+仓库提供手动触发的构建流程，在 GitHub 的 macOS runner 上生成未签名 IPA。
 
-项目采用纯 Swift + Objective-C 实现，无需 Rust 或额外桥接库。
+1. 将本项目 Fork 到自己的 GitHub 账号。
+2. 确认默认分支包含 `.github/workflows/build-ios.yml`。若没有，在仓库页面点击 **Add file → Create new file**，使用该路径添加构建配置并提交。
+3. 打开仓库的 **Actions** 页面；首次使用 Fork 的工作流时，按页面提示启用 Actions。
+4. 选择 **Build iOS IPA**，点击 **Run workflow**，选择分支后确认运行。
+5. 等待任务成功，进入该次运行详情，在 **Artifacts** 下载 `Reloc-unsigned-ipa`。
+6. 解压下载文件，得到 `Reloc-unsigned.ipa` 和 SHA-256 校验文件。失败时构建日志作为独立 artifact 保存，保留时间均为 1 天。
 
-### 1. 准备 MFi-v3 凭据
+工作流执行 XcodeGen 工程生成、Release 真机构建、IPA 打包和 ZIP 完整性检查。构建失败时，可在 Actions 步骤日志或 `build-log` 中查看原因。
 
-自行准备有效的 MFi-v3 凭据并放入以下本地路径（已配置 `.gitignore`，请勿提交到仓库）：
+### 打包未签名 IPA
 
-- `Reloc/Resources/MFi/certificate.p7b`
-- `Reloc/Resources/MFi/identity.pk8`
+工作流自动将 Release 应用放入 `Payload/Reloc.app`，打包为 `Reloc-unsigned.ipa`，并上传到该次运行的 Artifacts。下载并解压 artifact 后即可获得 IPA；它仍需签名才能安装。
 
-### 2. 生成工程并构建
+### 配置 MFi 凭据与安装
 
-```bash
-xcodegen generate
+在仓库 Settings → Secrets and variables → Actions 中配置 `MFI_CERTIFICATE_BASE64` 和 `MFI_PRIVATE_KEY_BASE64`，分别填入 certificate.p7b 与 identity.pk8 的 Base64 内容。仅通过 Secrets 保存，勿提交原始凭据到源码。
 
-xcodebuild build \
-  -project Reloc.xcodeproj \
-  -scheme Reloc \
-  -configuration Release \
-  -sdk iphoneos \
-  -derivedDataPath build/DerivedData \
-  CODE_SIGNING_ALLOWED=NO
-```
+工作流在 runner 上还原凭据并打包到应用中。IPA 包含可提取的私钥；当前 artifact 保留时间为 1 天。安装前仍需适用于目标设备的代码签名。
 
-### 3. 打包未签名 IPA（可选）
-
-```bash
-rm -rf build/Payload && mkdir -p build/Payload
-ditto build/DerivedData/Build/Products/Release-iphoneos/Reloc.app build/Payload/Reloc.app
-(cd build && zip -qr Reloc.ipa Payload)
-```
-
-在 Xcode 中配置自己的签名直接安装，或对打包后的 `build/Reloc.ipa` 自行签名安装。应用 Bundle ID 为 `dev.reloc.ios`，显示名称为 `Reloc`。
 
 ---
 
