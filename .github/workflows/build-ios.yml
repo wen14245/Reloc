@@ -1,0 +1,48 @@
+name: Build iOS IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore MFi credentials
+        env:
+          MFI_CERT: ${{ secrets.MFI_CERTIFICATE_BASE64 }}
+          MFI_KEY: ${{ secrets.MFI_PRIVATE_KEY_BASE64 }}
+        run: |
+          mkdir -p Reloc/Resources/MFi
+          printf '%s' "$MFI_CERT" | base64 --decode > Reloc/Resources/MFi/certificate.p7b
+          printf '%s' "$MFI_KEY" | base64 --decode > Reloc/Resources/MFi/identity.pk8
+          test -s Reloc/Resources/MFi/certificate.p7b
+          test -s Reloc/Resources/MFi/identity.pk8
+      - run: command -v xcodegen || brew install xcodegen
+      - run: xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project Reloc.xcodeproj -scheme Reloc -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee build.log
+      - name: Package
+        run: |
+          mkdir -p Payload
+          ditto build/Build/Products/Release-iphoneos/Reloc.app Payload/Reloc.app
+          test -s Payload/Reloc.app/MFi/identity.pk8
+          zip -qry Reloc-unsigned.ipa Payload
+          unzip -t Reloc-unsigned.ipa
+          shasum -a 256 Reloc-unsigned.ipa > Reloc-unsigned.ipa.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Reloc-unsigned-ipa
+          path: |
+            Reloc-unsigned.ipa
+            Reloc-unsigned.ipa.sha256
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 1
