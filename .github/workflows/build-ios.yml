@@ -9,6 +9,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          repository: Reukix/Reloc
+          ref: 8946413ecd7c29aaf1ad4048f1c2d15da3118668
       - name: Restore MFi credentials
         env:
           MFI_CERT: ${{ secrets.MFI_CERTIFICATE_BASE64 }}
@@ -25,6 +28,10 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project Reloc.xcodeproj -scheme Reloc -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee build.log
+      - name: Verify version
+        run: |
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/Build/Products/Release-iphoneos/Reloc.app/Info.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/Build/Products/Release-iphoneos/Reloc.app/Info.plist)" = "1.0.6"
       - name: Package
         run: |
           mkdir -p Payload
@@ -35,14 +42,14 @@ jobs:
           shasum -a 256 Reloc-unsigned.ipa > Reloc-unsigned.ipa.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: Reloc-unsigned-ipa
+          name: Reloc-unsigned-ipa-v106
           path: |
             Reloc-unsigned.ipa
             Reloc-unsigned.ipa.sha256
-          retention-days: 1
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: build-log
+          name: build-log-v106
           path: build.log
-          retention-days: 1
+          retention-days: 14
