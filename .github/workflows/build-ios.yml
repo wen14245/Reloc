@@ -18,14 +18,8 @@ jobs:
           from pathlib import Path
           p = Path('Reloc/Core/Swift/RelocViewModel.swift')
           s = p.read_text()
-          old = '''let name = (json["name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-                  ?? (addrDict["road"] as? String)
-                  ?? (addrDict["neighbourhood"] as? String)
-                  ?? (addrDict["suburb"] as? String)
-                  ?? (addrDict["city"] as? String)
-                  ?? (addrDict["town"] as? String)
-                  ?? (addrDict["county"] as? String)
-                  ?? (addrDict["state"] as? String)'''
+          import re
+          old = r'(?m)^\s*let name = \(json\["name"\] as\? String\)\.flatMap \{ \$0\.isEmpty \? nil : \$0 \}\n(?:\s*\?\? \(addrDict\["[^"]+"\] as\? String\)\n){7}'
           new = '''let jsonName = json["name"] as? String
               let name: String?
               if let jsonName, !jsonName.isEmpty {
@@ -39,9 +33,10 @@ jobs:
                       ?? (addrDict["county"] as? String)
                       ?? (addrDict["state"] as? String)
               }'''
-          if old not in s:
+          s, count = re.subn(old, new, s, count=1)
+          if count != 1:
               raise SystemExit('expected geocoder expression not found')
-          p.write_text(s.replace(old, new, 1))
+          p.write_text(s)
           PY
       - name: Restore MFi credentials
         env:
