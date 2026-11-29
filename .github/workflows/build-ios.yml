@@ -77,7 +77,7 @@ jobs:
               n = next(n for n in z.namelist() if n.endswith('/Info.plist'))
               p = plistlib.loads(z.read(n))
           assert p['CFBundleShortVersionString'] == '1.0.6', p
-          assert p['CFBundleVersion'] == '7', p
+          assert p['CFBundleVersion'] == '8', p
           PY
           shasum -a 256 Reloc-unsigned.ipa > Reloc-unsigned.ipa.sha256
       - uses: actions/upload-artifact@v4
