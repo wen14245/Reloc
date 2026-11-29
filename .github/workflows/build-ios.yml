@@ -49,6 +49,11 @@ jobs:
           test -s Reloc/Resources/MFi/identity.pk8
       - run: command -v xcodegen || brew install xcodegen
       - run: xcodegen generate
+      - name: Verify access integration is in generated project
+        run: |
+          grep -q 'AccessController.swift' Reloc.xcodeproj/project.pbxproj
+          grep -q 'RelocApp.swift' Reloc.xcodeproj/project.pbxproj
+          grep -q 'https://cs.wkt6.cn/api/v1' Reloc/Core/Swift/AccessController.swift
       - name: Build
         run: |
           set -o pipefail
@@ -57,6 +62,8 @@ jobs:
         run: |
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/Build/Products/Release-iphoneos/Reloc.app/Info.plist
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' build/Build/Products/Release-iphoneos/Reloc.app/Info.plist)" = "1.0.6"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' build/Build/Products/Release-iphoneos/Reloc.app/Info.plist)" = "8"
+          strings build/Build/Products/Release-iphoneos/Reloc.app/Reloc | grep -q 'cs.wkt6.cn/api/v1'
       - name: Package
         run: |
           mkdir -p Payload
