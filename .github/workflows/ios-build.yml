@@ -1,0 +1,50 @@
+name: iOS Unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'Reloc/**'
+      - 'Reloc.xcodeproj/**'
+      - 'project.yml'
+      - '.github/workflows/ios-unsigned-ipa.yml'
+  pull_request:
+    paths:
+      - 'Reloc/**'
+      - 'Reloc.xcodeproj/**'
+      - 'project.yml'
+      - '.github/workflows/ios-unsigned-ipa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild build \
+            -project Reloc.xcodeproj \
+            -scheme Reloc \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/Payload
+          ditto build/DerivedData/Build/Products/Release-iphoneos/Reloc.app build/Payload/Reloc.app
+          (cd build && /usr/bin/zip -qry Reloc-unsigned.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Reloc-unsigned-IPA
+          path: build/Reloc-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
