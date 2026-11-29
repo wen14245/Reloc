@@ -1,0 +1,15 @@
+server {
+    listen 443 ssl;
+    server_name cs.wkt6.cn;
+    root /var/www/reloc/backend/public;
+    index admin.html index.php;
+    client_max_body_size 2m;
+
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_pass unix:/run/php/php8.0-fpm.sock;
+    }
+    location ~* ^/(config\.php|\.git) { deny all; }
+}

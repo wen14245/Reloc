@@ -9,9 +9,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-        with:
-          repository: Reukix/Reloc
-          ref: 8946413ecd7c29aaf1ad4048f1c2d15da3118668
       - name: Stabilize Swift type inference
         run: |
           python3 - <<'PY'

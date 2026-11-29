@@ -3,10 +3,10 @@
   <h1>Reloc</h1>
   <p><strong>面向 iPhone 与 iPad 的本机虚拟外设定位模拟工具</strong></p>
   <p>
-    基于 Swift 与 Objective-C 构建 · 支持简体中文与英文 · 通过本机虚拟外设实现外设级定位注入
+    基于 Swift 与 Objective-C 构建 · 支持简体中文、繁體中文、英文、日文与韩文 · 通过本机虚拟外设实现外设级定位注入
   </p>
   <p>
-    <a href="#系统兼容性"><img src="https://img.shields.io/badge/Platform-iOS%20%7C%20iPadOS%2017.0%2B-0A84FF?style=flat-square" height="20" /></a>
+    <a href="#系统兼容性"><img src="https://img.shields.io/badge/Platform-iOS%20%7C%20iPadOS%2016.0%2B-0A84FF?style=flat-square" height="20" /></a>
     <a href="#从源码构建"><img src="https://img.shields.io/badge/Stack-Swift%20%7C%20ObjC-F05138?style=flat-square" height="20" /></a>
     <a href="#免责声明与许可证"><img src="https://img.shields.io/badge/License-AGPL--3.0-red?style=flat-square" height="20" /></a>
   </p>
@@ -26,11 +26,14 @@
 
 | 模块 | 能力说明 |
 | :--- | :--- |
-| **定格定位** | 地图点击选点、视野内实时搜索联想与地址搜索、手动输入 WGS-84 坐标与海拔、自动查询真实地形海拔、多级反地理编码兜底、运行中浏览并热更新目标位置 |
-| **多源地图与纠偏** | 默认使用 **Apple 地图（MapKit 原生）** 并支持中国大陆 GCJ-02 ↔ WGS-84 自动双向纠偏；同时内置免 API Key 的 **全球街道图（Esri） / OpenStreetMap / 全球卫星图** 纯原生 WGS-84 瓦片地图（无高德字样）；可选 ±0.6 m 自然微漂移（含细微海拔波动） |
-| **本机直连与刷新** | 直接在本机创建虚拟外设通道，断线自动退避重连；系统缓存顽固时提供 **一键刷新定位服务（画中画悬浮 7 秒倒计时）**；停止时自动释放本机端点并支持真实定位恢复 |
-| **后台保活** | 后台定位与音频保活双保险、断线自动重连，切换到其他 App 后持续生效 |
-| **数据与实测** | 收藏夹、最近记录、异常中断一键恢复；内置简体中文与英文双语切换；内置 `CoreLocation` 实测面板（外设来源标志 `isProducedByAccessory` / 模拟标志 `isSimulatedBySoftware`）与协议日志 |
+| **定格定位** | 地图点击选点、视野内实时搜索联想（Apple `MKLocalSearch` + OpenStreetMap Nominatim 兜底）、手动输入 WGS-84 / GCJ-02 坐标与海拔、自动查询真实地形海拔、多级反地理编码兜底、选点距真实位置测距与 >15 km 远距离预警、运行中浏览并热更新目标位置 |
+| **轨迹模拟** | 支持 **贴路规划**（多途经点沿路规划、长按拖动途经点微调）、**手绘轨迹**（单指描画操场跑道/公园环线，靠近起点自动平滑闭合）与 **GPX 导入/导出**（GPX 1.0/1.1），支持 **中段起跑**（拖动起跑进度条从路线任意位置出发）；内置步行/跑步/骑行/驾车 4 档预设、实时调速与 **配速（min/km）显示**、拟真配速波动与转弯减速、可选 **模拟红绿灯/短暂停顿**；支持单次/折返/闭合循环及 **目标里程 / 目标圈数自动停止** |
+| **虚拟摇杆** | 独立 **360° 悬浮虚拟摇杆** 自由漫游模式，支持实时推杆转向、4 档快捷速度与自由调速，支持 **锁定航向自动巡航**（后台持续按锁定方向匀速行进） |
+| **多源地图与纠偏** | 默认使用 **Apple 地图（MapKit 原生）** 并内置精确中国大陆多边形 GCJ-02 ↔ WGS-84 双向纠偏（港澳台与海外零偏移）；同时内置免 API Key 的 **全球街道图（Esri） / OpenStreetMap / 全球卫星图** 纯原生 WGS-84 瓦片地图；可选 ±0.6 m 自然微漂移与关闭灵动岛后台提示 |
+| **本机直连与防回弹** | 本机虚拟外设通道断线自动退避重连；提供 **一键刷新定位服务（画中画悬浮倒计时，支持自动 7s/18s 或自定义 7s/15s/30s）**；内置 Surge / Shadowrocket / Loon / Clash 安全防回弹代理规则（仅屏蔽 `gs-loc`，保留 Apple 地图与搜索） |
+| **长时后台保活** | 纯原生定位后台运行（无静默音频冲突与额外功耗）、事件驱动低唤醒循环、单调时钟防校时卡死、瞬态断线与意外退订自动退避自愈 |
+| **快捷指令与自动化** | 提供原生 Apple 快捷指令：**开始虚拟定位**、**开始收藏路线**、**指定坐标定位**（支持 WGS-84/GCJ-02）与 **关闭虚拟定位**（均支持开关画中画浮窗）；同时支持 `reloc://start`、`reloc://route`、`reloc://favorite`、`reloc://stop` URL Scheme |
+| **数据与实测** | 收藏夹支持 **分组标签、关键词搜索与完整编辑（坐标/海拔/备注）**；支持收藏与路线 **JSON 整库备份/迁移与去重合并导入**；内置简中、繁中、英、日、韩 5 语切换；内置 `CoreLocation` 实测面板与协议日志 |
 
 ---
 
@@ -38,8 +41,8 @@
 
 | 设备 / 系统 | 支持状态 | 说明 |
 | :--- | :---: | :--- |
-| **iPhone · iOS 17.0+** | 支持 | 最低构建目标为 iOS 17.0；已在未越狱真机上验证通过，其他系统版本仍需实测 |
-| **iPad · iPadOS 17.0+** | 支持 | 已开放 iPad 支持并在真机测试通过，支持 Wi-Fi 与蜂窝版 iPad |
+| **iPhone · iOS 16.0+** | 支持 | 已在 iOS 16.0 及以上未越狱真机实测通过 |
+| **iPad · iPadOS 16.0+** | 支持 | 已在 iPadOS 16.0 及以上真机实测通过，支持 Wi-Fi 与蜂窝版 iPad |
 
 > 本机虚拟外设通道仍需有效的 **MFi-v3** 凭据才能通过系统的外设鉴权。
 
@@ -53,34 +56,65 @@
 4. 结束时点击 **「停止并恢复」**；若系统仍保留旧位置缓存，可按提示执行恢复真实位置的刷新流程。
 
 > 协议握手与数据 ACK 仅代表报文已送达外设通道，定位是否真正生效请以首页状态或 **「实测与日志」** 页的 `CoreLocation` 实测坐标及外设来源标志为准。
+>
+> **远距离轨迹提示**：本地 15 km 以内轨迹在正常开启 Wi-Fi 与蜂窝网络下即可持续平滑移动；如模拟距离真实位置超过 15 km 的跨城/跨国连续轨迹，建议开启飞行模式以避免系统 `CLNmeaScreener` 按附近 Wi-Fi/基站回弹坐标。
+
+---
+
+## 快捷指令
+
+Reloc 提供 4 项 iOS 原生 **Apple 快捷指令（App Intents）**，均支持开关「显示画中画刷新浮窗」并支持 `reloc://` URL Scheme：
+
+| 动作名称 | 功能说明 |
+| :--- | :--- |
+| **开始虚拟定位** | 弹窗选择收藏地点（或固定某点）→ 启动虚拟外设定位 → 可选拉起刷新倒计时浮窗并跳转系统「定位服务」页清除缓存（同时输出 `prefs:root=Privacy&path=LOCATION`） |
+| **开始收藏路线** | 直接加载并启动一条已收藏的轨迹路线，可选弹出刷新浮窗并跳转系统「定位服务」页 |
+| **指定坐标定位** | 直接传入任意经纬度（支持 WGS-84 与 GCJ-02）与海拔启动虚拟外设定位，适合 NFC 与自动化联动 |
+| **关闭虚拟定位** | 断开虚拟外设通道 → 可选拉起恢复倒计时浮窗并跳转系统「定位服务」页清除残留缓存，快速切回本机真实 GPS |
+
+> 建议在系统设置中将 Reloc 的定位权限设为 **「始终」**，以保证切换至其他 App 或锁屏后的长时后台稳定性。
 
 ---
 
 ## 从源码构建
 
-### 使用 GitHub Actions 构建（无需本地 Mac）
+### 环境要求
 
-仓库提供手动触发的构建流程，在 GitHub 的 macOS runner 上生成未签名 IPA。
+- macOS 与 Xcode
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）
 
-1. 将本项目 Fork 到自己的 GitHub 账号。
-2. 确认默认分支包含 `.github/workflows/build-ios.yml`。若没有，在仓库页面点击 **Add file → Create new file**，使用该路径添加构建配置并提交。
-3. 打开仓库的 **Actions** 页面；首次使用 Fork 的工作流时，按页面提示启用 Actions。
-4. 选择 **Build iOS IPA**，点击 **Run workflow**，选择分支后确认运行。
-5. 等待任务成功，进入该次运行详情，在 **Artifacts** 下载 `Reloc-unsigned-ipa`。
-6. 解压下载文件，得到 `Reloc-unsigned.ipa` 和 SHA-256 校验文件。失败时构建日志作为独立 artifact 保存，保留时间均为 1 天。
+项目采用纯 Swift + Objective-C 实现，无需 Rust 或额外桥接库。
 
-工作流执行 XcodeGen 工程生成、Release 真机构建、IPA 打包和 ZIP 完整性检查。构建失败时，可在 Actions 步骤日志或 `build-log` 中查看原因。
+### 1. 准备 MFi-v3 凭据
 
-### 打包未签名 IPA
+自行准备有效的 MFi-v3 凭据并放入以下本地路径（已配置 `.gitignore`，请勿提交到仓库）：
 
-工作流自动将 Release 应用放入 `Payload/Reloc.app`，打包为 `Reloc-unsigned.ipa`，并上传到该次运行的 Artifacts。下载并解压 artifact 后即可获得 IPA；它仍需签名才能安装。
+- `Reloc/Resources/MFi/certificate.p7b`
+- `Reloc/Resources/MFi/identity.pk8`
 
-### 配置 MFi 凭据与安装
+### 2. 生成工程并构建
 
-在仓库 Settings → Secrets and variables → Actions 中配置 `MFI_CERTIFICATE_BASE64` 和 `MFI_PRIVATE_KEY_BASE64`，分别填入 certificate.p7b 与 identity.pk8 的 Base64 内容。仅通过 Secrets 保存，勿提交原始凭据到源码。
+```bash
+xcodegen generate
 
-工作流在 runner 上还原凭据并打包到应用中。IPA 包含可提取的私钥；当前 artifact 保留时间为 1 天。安装前仍需适用于目标设备的代码签名。
+xcodebuild build \
+  -project Reloc.xcodeproj \
+  -scheme Reloc \
+  -configuration Release \
+  -sdk iphoneos \
+  -derivedDataPath build/DerivedData \
+  CODE_SIGNING_ALLOWED=NO
+```
 
+### 3. 打包未签名 IPA（可选）
+
+```bash
+rm -rf build/Payload && mkdir -p build/Payload
+ditto build/DerivedData/Build/Products/Release-iphoneos/Reloc.app build/Payload/Reloc.app
+(cd build && zip -qr Reloc.ipa Payload)
+```
+
+在 Xcode 中配置自己的签名直接安装，或对打包后的 `build/Reloc.ipa` 自行签名安装。应用 Bundle ID 为 `dev.reloc.ios`，显示名称为 `Reloc`。
 
 ---
 
@@ -105,6 +139,45 @@ iAP2 握手与 NMEA ACK 仅表示数据已成功发送至本机虚拟外设通�
 <summary><strong>3. 为什么默认 Apple 地图在中国大陆会显示「高德地图」？</strong></summary>
 
 受中国大陆测绘合规要求影响，iOS 原生 `MapKit` 在中国大陆环境下会自动使用高德地图底图与角标。如需无高德字样的纯国际 WGS-84 地图，可在地图右侧图层按钮或 **「设置」** 页切换为 **全球街道图 / OpenStreetMap / 全球卫星图**（全部免 API Key）。
+</details>
+
+<details>
+<summary><strong>4. 为什么轨迹定位不生效、出发后不动或中途回弹？</strong></summary>
+
+轨迹定位不生效通常由以下两类系统机制引起：
+
+1. **尚未在起点完成外设锁定**：为避免系统还未切换到外设源就空跑路线，Reloc 启动轨迹后会先在起点高频发送 NMEA，直到 `CoreLocation` 实测确认外设来源（`isProducedByAccessory = true` 且与起点误差 `< 25 m`）后才会真正开始沿轨迹推进；若一直提示「等待锁定起点」，请先执行一次定位服务刷新。
+2. **iOS 底层 `CLNmeaScreener` 远距离筛查拦截**：`locationd` 在接收外设 NMEA 时，会持续比对手机扫描到的附近 **Wi-Fi（约 15 km 阈值）** 与 **蜂窝基站 / LAC（约 1.4 km ~ 149 km 阈值）**：
+   - **本地 15 km 以内轨迹**：正常开启 Wi-Fi 与蜂窝网络即可持续平滑移动；
+   - **超过 15 km 的跨城 / 跨国轨迹**：一旦系统扫描到附近 Wi-Fi 或基站与模拟坐标距离过远，后续移动点位会被 `CLNmeaScreener` 拦截并退化为 `@ClxADL` 航位推算冻结或直接回弹到真实位置（此时 Reloc 会自动原地暂停等待重新锁定）。
+
+**解决方法**：模拟距离真实位置 **超过 15 km** 的连续轨迹时，开启 **飞行模式**（关闭 Wi-Fi 与蜂窝基站定位），即可稳定持续沿道路移动。
+</details>
+
+<details>
+<summary><strong>5. 为什么远距离（跨城 / 跨国）定位刷新后仍然不生效？</strong></summary>
+
+画中画浮窗给出的 **7 秒倒计时** 仅是常规近距离场景下的参考时长，**不要完全死守 7 秒提示**：
+
+- 远距离切换坐标时，iOS `locationd` 对本机真实 GNSS、Wi-Fi 与基站融合缓存的保留周期更长，仅关闭 7 秒后立即重新打开，系统仍可能沿用旧缓存并拒绝新的外设坐标。
+- **解决方法**：如果重新开启「定位服务」后位置没有切换成功，请**再次关闭系统「定位服务」，耐心等待更长的时间（例如 15–30 秒，必要时可延长至 45–60 秒）后再重新启用**；若依然受附近网络干扰回弹，可同时暂时关闭 Wi-Fi 或开启飞行模式后再试。
+</details>
+
+<details>
+<summary><strong>6. 为什么不能无限期长时间在后台运行（挂机一段时间后可能中断）？</strong></summary>
+
+Reloc 的本机虚拟外设通道直接运行在 App 进程内，受非越狱 iOS 系统后台管控机制制约，无法像越狱系统守护进程（daemon）一样永久常驻：
+
+1. **系统内存回收（Jetsam）**：在后台挂机期间，若前台使用相机、大型游戏、视频剪辑等高内存占用应用，iOS 会优先清理后台应用进程；一旦 Reloc 被系统终止，虚拟外设通道即刻断开，系统会逐步切回真实 GPS。
+2. **后台定位权限与休眠策略**：若未将定位权限设为 **「始终」**，或设备开启了 **低电量模式**、长时间锁屏进入深度休眠，系统（RunningBoard / CoreLocation）会主动挂起或回收后台定位资格。
+3. **后台周期性网络重校验**：长时间挂机时，系统 `locationd` 仍会定期通过 Wi-Fi / 蜂窝基站复核位置，远距离坐标可能因此被重新拦截或回弹。
+
+**延长稳定运行时间的建议**：
+
+- 在系统设置中将 Reloc 的定位权限设为 **「始终」** 并保持 **「精确位置」** 开启；
+- 关闭 **低电量模式**，挂机期间尽量减少切换高内存消耗应用；
+- 在设置页开启 **「自然微漂移」**，并可将 NMEA 发送间隔适当调大至 **2.0–3.0 秒** 以降低后台 CPU 唤醒频率与功耗；
+- 若会话意外被系统回收，重新打开 Reloc 首页后可直接点击 **「恢复」** 一键续接上次定位。
 </details>
 
 ---
