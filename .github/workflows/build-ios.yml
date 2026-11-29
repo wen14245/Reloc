@@ -12,6 +12,37 @@ jobs:
         with:
           repository: Reukix/Reloc
           ref: 8946413ecd7c29aaf1ad4048f1c2d15da3118668
+      - name: Stabilize Swift type inference
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('Reloc/Core/Swift/RelocViewModel.swift')
+          s = p.read_text()
+          old = '''let name = (json["name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+                  ?? (addrDict["road"] as? String)
+                  ?? (addrDict["neighbourhood"] as? String)
+                  ?? (addrDict["suburb"] as? String)
+                  ?? (addrDict["city"] as? String)
+                  ?? (addrDict["town"] as? String)
+                  ?? (addrDict["county"] as? String)
+                  ?? (addrDict["state"] as? String)'''
+          new = '''let jsonName = json["name"] as? String
+              let name: String?
+              if let jsonName, !jsonName.isEmpty {
+                  name = jsonName
+              } else {
+                  name = (addrDict["road"] as? String)
+                      ?? (addrDict["neighbourhood"] as? String)
+                      ?? (addrDict["suburb"] as? String)
+                      ?? (addrDict["city"] as? String)
+                      ?? (addrDict["town"] as? String)
+                      ?? (addrDict["county"] as? String)
+                      ?? (addrDict["state"] as? String)
+              }'''
+          if old not in s:
+              raise SystemExit('expected geocoder expression not found')
+          p.write_text(s.replace(old, new, 1))
+          PY
       - name: Restore MFi credentials
         env:
           MFI_CERT: ${{ secrets.MFI_CERTIFICATE_BASE64 }}
@@ -39,6 +70,14 @@ jobs:
           test -s Payload/Reloc.app/MFi/identity.pk8
           zip -qry Reloc-unsigned.ipa Payload
           unzip -t Reloc-unsigned.ipa
+          python3 - <<'PY'
+          import plistlib, zipfile
+          with zipfile.ZipFile('Reloc-unsigned.ipa') as z:
+              n = next(n for n in z.namelist() if n.endswith('/Info.plist'))
+              p = plistlib.loads(z.read(n))
+          assert p['CFBundleShortVersionString'] == '1.0.6', p
+          assert p['CFBundleVersion'] == '7', p
+          PY
           shasum -a 256 Reloc-unsigned.ipa > Reloc-unsigned.ipa.sha256
       - uses: actions/upload-artifact@v4
         with:
